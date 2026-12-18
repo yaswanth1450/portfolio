@@ -1,82 +1,94 @@
 /* ==========================================================================
-   PORTFOLIO INTERACTIVITY & RENDERING
+   PORTFOLIO RENDERING & INTERACTIVITY
    ========================================================================== */
 
 (function () {
   const cfg = window.PORTFOLIO_CONFIG;
   if (!cfg) return;
 
-  // Populate hero & metadata
-  document.title = cfg.host;
-  document.getElementById("nav-host").textContent = cfg.host;
-  document.getElementById("ascii-banner").textContent = cfg.asciiBanner;
+  // Populate Hero & Brand
+  document.title = `${cfg.name} — Portfolio`;
+  document.getElementById("brand-mark").textContent = cfg.monogram;
+  document.getElementById("brand-name").textContent = cfg.shortName;
   document.getElementById("hero-name").textContent = cfg.name;
   document.getElementById("hero-role").textContent = cfg.role;
   document.getElementById("hero-bio").textContent = cfg.bio;
-  document.getElementById("availability-badge").textContent = `● ${cfg.availability}`;
+  document.getElementById("github-hero-link").href = cfg.githubUrl;
   document.getElementById("email-display").textContent = cfg.email;
-  document.getElementById("footer-copy").textContent = `© ${new Date().getFullYear()} ${cfg.name} · Zero-build HTML/CSS/JS`;
+  document.getElementById("footer-copy").textContent = `© ${new Date().getFullYear()} ${cfg.name}`;
 
-  const resumeLink = document.getElementById("resume-link");
-  if (cfg.resumeUrl && cfg.resumeUrl !== "#contact") {
-    resumeLink.href = cfg.resumeUrl;
-  } else {
-    resumeLink.removeAttribute("target");
-    resumeLink.href = "#contact";
+  const availabilityEl = document.getElementById("availability-badge");
+  const availSpan = availabilityEl.querySelector("span:last-child");
+  if (availSpan) availSpan.textContent = cfg.availability;
+
+  const heroImg = document.getElementById("hero-image");
+  if (heroImg && cfg.heroImage) {
+    heroImg.src = cfg.heroImage;
   }
 
-  // Boot log animation (respects reduced motion)
-  const bootOutput = document.getElementById("boot-output");
-  const prefersReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  cfg.bootLogs.forEach((line, idx) => {
-    const div = document.createElement("div");
-    div.className = "boot-line";
-    div.innerHTML = line.replace("[  OK  ]", '<span class="ok">[  OK  ]</span>');
-    if (prefersReduced) {
-      bootOutput.appendChild(div);
-    } else {
-      setTimeout(() => bootOutput.appendChild(div), idx * 140);
-    }
+  // Render Hero Highlights
+  const highlightsEl = document.getElementById("hero-highlights");
+  cfg.highlights.forEach((h) => {
+    const item = document.createElement("div");
+    item.className = "highlight-item";
+    item.innerHTML = `
+      <span class="highlight-value">${h.value}</span>
+      <span class="highlight-label">${h.label}</span>
+    `;
+    highlightsEl.appendChild(item);
   });
 
-  // Theme & CRT toggles
+  // Theme Toggle (Dark / Light)
   const htmlEl = document.documentElement;
   const themeBtn = document.getElementById("theme-toggle");
+  const themeIcon = document.getElementById("theme-icon");
   const themeLabel = document.getElementById("theme-label");
-  const crtBtn = document.getElementById("crt-toggle");
-  const crtLabel = document.getElementById("crt-label");
 
   function setTheme(theme) {
     htmlEl.setAttribute("data-theme", theme);
-    themeLabel.textContent = theme.toUpperCase();
+    if (theme === "light") {
+      themeIcon.textContent = "☾";
+      themeLabel.textContent = "Dark";
+    } else {
+      themeIcon.textContent = "☀";
+      themeLabel.textContent = "Light";
+    }
     localStorage.setItem("portfolio-theme", theme);
   }
 
-  function setCrt(state) {
-    htmlEl.setAttribute("data-crt", state);
-    crtLabel.textContent = state.toUpperCase();
-    localStorage.setItem("portfolio-crt", state);
-  }
-
   const savedTheme = localStorage.getItem("portfolio-theme");
-  if (savedTheme === "amber" || savedTheme === "phosphor") setTheme(savedTheme);
-
-  const savedCrt = localStorage.getItem("portfolio-crt");
-  if (savedCrt === "on" || savedCrt === "off") setCrt(savedCrt);
+  setTheme(savedTheme === "light" ? "light" : "dark");
 
   themeBtn.addEventListener("click", () => {
-    const next = htmlEl.getAttribute("data-theme") === "phosphor" ? "amber" : "phosphor";
+    const next = htmlEl.getAttribute("data-theme") === "dark" ? "light" : "dark";
     setTheme(next);
   });
 
-  crtBtn.addEventListener("click", () => {
-    const next = htmlEl.getAttribute("data-crt") === "on" ? "off" : "on";
-    setCrt(next);
+  // Mobile Menu Toggle
+  const menuBtn = document.getElementById("menu-toggle");
+  const siteNav = document.getElementById("site-nav");
+  menuBtn.addEventListener("click", () => {
+    const isOpen = siteNav.classList.toggle("open");
+    menuBtn.setAttribute("aria-expanded", String(isOpen));
+  });
+
+  siteNav.querySelectorAll("a").forEach((link) => {
+    link.addEventListener("click", () => {
+      siteNav.classList.remove("open");
+      menuBtn.setAttribute("aria-expanded", "false");
+    });
   });
 
   // Render Projects + Tag Filters
   const projectsGrid = document.getElementById("projects-grid");
   const filterBar = document.getElementById("project-filters");
+  const tagLabels = {
+    all: "All",
+    "ai-ml": "AI / ML",
+    python: "Python",
+    django: "Django",
+    web: "Web"
+  };
   const allTags = ["all", ...new Set(cfg.projects.flatMap((p) => p.tags))];
   let activeTag = "all";
 
@@ -86,7 +98,7 @@
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = `filter-btn${tag === activeTag ? " active" : ""}`;
-      btn.textContent = `--${tag}`;
+      btn.textContent = tagLabels[tag] || tag;
       btn.addEventListener("click", () => {
         activeTag = tag;
         renderFilters();
@@ -106,21 +118,27 @@
       const card = document.createElement("article");
       card.className = "project-card";
       card.innerHTML = `
-        <div>
+        <div class="project-media">
+          <img src="${proj.image}" alt="${proj.imageAlt}" class="project-image" loading="lazy" />
+        </div>
+        <div class="project-body">
           <div class="project-meta">
-            <span class="project-id">[${proj.id}] ${proj.name}</span>
-            <span>${proj.tags.join(" · ")}</span>
+            <span>${proj.category}</span>
+            <span>#${proj.id}</span>
           </div>
           <h3 class="project-title">${proj.title}</h3>
           <p class="project-desc">${proj.description}</p>
-        </div>
-        <div>
-          <div class="project-stack">
-            ${proj.stack.map((s) => `<span class="tag">${s}</span>`).join("")}
+          <div class="project-metrics">
+            ${proj.metrics.map((m) => `<span class="metric-badge">${m}</span>`).join("")}
           </div>
-          <div class="project-links">
-            ${proj.repo ? `<a href="${proj.repo}" target="_blank" rel="noopener noreferrer">git:repo ↗</a>` : ""}
-            ${proj.live ? `<a href="${proj.live}" target="_blank" rel="noopener noreferrer">live:demo ↗</a>` : ""}
+          <div class="project-footer">
+            <div class="project-stack">
+              ${proj.stack.map((s) => `<span class="tag">${s}</span>`).join("")}
+            </div>
+            <div class="project-links">
+              ${proj.repo ? `<a href="${proj.repo}" target="_blank" rel="noopener noreferrer">GitHub Repo ↗</a>` : ""}
+              ${proj.paper ? `<a href="${proj.paper}" target="_blank" rel="noopener noreferrer">IEEE Paper ↗</a>` : ""}
+            </div>
           </div>
         </div>
       `;
@@ -137,10 +155,10 @@
     const card = document.createElement("div");
     card.className = "skill-card";
     card.innerHTML = `
-      <h3 class="skill-cat">"${group.category}": [</h3>
-      <ul class="skill-list">
-        ${group.items.map((item) => `<li>${item}</li>`).join("")}
-      </ul>
+      <h3 class="skill-cat">${group.category}</h3>
+      <div class="skill-pills">
+        ${group.items.map((item) => `<span class="skill-pill">${item}</span>`).join("")}
+      </div>
     `;
     skillsGrid.appendChild(card);
   });
@@ -149,17 +167,56 @@
   const expList = document.getElementById("experience-list");
   cfg.experience.forEach((item) => {
     const el = document.createElement("article");
-    el.className = "commit-card";
+    el.className = "timeline-card";
     el.innerHTML = `
-      <div class="commit-head">
-        <span class="commit-hash">* ${item.hash}</span>
-        <span class="commit-branch">(${item.branch})</span>
-        <span class="commit-period">${item.period}</span>
+      <div class="timeline-top">
+        <span class="timeline-badge">${item.type}</span>
+        <span class="timeline-period">${item.period}</span>
       </div>
-      <h3 class="commit-role">${item.role} <span class="commit-org">@ ${item.org}</span></h3>
-      <p class="commit-summary">${item.summary}</p>
+      <h4 class="timeline-role">${item.role}</h4>
+      <p class="timeline-org">${item.org}</p>
+      <ul class="timeline-list">
+        ${item.highlights.map((h) => `<li>${h}</li>`).join("")}
+      </ul>
     `;
     expList.appendChild(el);
+  });
+
+  // Render Education
+  const eduList = document.getElementById("education-list");
+  cfg.education.forEach((edu) => {
+    const el = document.createElement("article");
+    el.className = "timeline-card";
+    el.innerHTML = `
+      <div class="timeline-top">
+        <span class="timeline-badge">Degree</span>
+        <span class="timeline-period">${edu.period}</span>
+      </div>
+      <h4 class="timeline-role">${edu.degree}</h4>
+      <p class="timeline-org">${edu.field}</p>
+      <span class="edu-score">${edu.score}</span>
+    `;
+    eduList.appendChild(el);
+  });
+
+  // Render Achievements
+  const achievementsGrid = document.getElementById("achievements-grid");
+  cfg.achievements.forEach((ach) => {
+    const card = document.createElement("article");
+    card.className = "achievement-card";
+    card.innerHTML = `
+      <span class="achievement-badge">${ach.badge}</span>
+      <h3 class="achievement-title">${ach.title}</h3>
+      <p class="achievement-desc">${ach.description}</p>
+      <div class="achievement-foot">
+        ${
+          ach.linkUrl
+            ? `<a href="${ach.linkUrl}" target="_blank" rel="noopener noreferrer">${ach.linkLabel} ↗</a>`
+            : `<span class="edu-score">${ach.linkLabel}</span>`
+        }
+      </div>
+    `;
+    achievementsGrid.appendChild(card);
   });
 
   // Render Contact Links
@@ -167,25 +224,25 @@
   cfg.socials.forEach((s) => {
     const li = document.createElement("li");
     li.innerHTML = `
-      <span class="muted">${s.label}</span>
-      <a href="${s.url}" target="_blank" rel="noopener noreferrer">${s.handle} ↗</a>
+      <span class="contact-label">${s.label}</span>
+      <a href="${s.url}" target="${s.url.startsWith("http") ? "_blank" : "_self"}" rel="noopener noreferrer">${s.handle}</a>
     `;
     contactLinks.appendChild(li);
   });
 
-  // Copy email button
+  // Copy Email Button
   const copyBtn = document.getElementById("copy-email-btn");
   copyBtn.addEventListener("click", async () => {
     try {
       await navigator.clipboard.writeText(cfg.email);
-      copyBtn.textContent = "COPIED!";
-      setTimeout(() => { copyBtn.textContent = "COPY"; }, 1800);
+      copyBtn.textContent = "Copied!";
+      setTimeout(() => { copyBtn.textContent = "Copy"; }, 1800);
     } catch {
-      copyBtn.textContent = "ERR";
+      copyBtn.textContent = "Error";
     }
   });
 
-  // Contact form (mailto fallback + instant feedback)
+  // Contact Form (mailto)
   const contactForm = document.getElementById("contact-form");
   const formStatus = document.getElementById("form-status");
   contactForm.addEventListener("submit", (e) => {
@@ -195,74 +252,8 @@
     const message = document.getElementById("sender-message").value.trim();
     const subject = encodeURIComponent(`[Portfolio] Message from ${name}`);
     const body = encodeURIComponent(`From: ${name} (${email})\n\n${message}`);
-    formStatus.textContent = ">> Opening mail client to transmit packet...";
+    formStatus.textContent = "Opening your mail client to send the message...";
     window.location.href = `mailto:${cfg.email}?subject=${subject}&body=${body}`;
     contactForm.reset();
-  });
-
-  // Interactive CLI
-  const cliForm = document.getElementById("cli-form");
-  const cliInput = document.getElementById("cli-input");
-  const cliHistory = document.getElementById("cli-history");
-
-  function appendCli(text, cls = "") {
-    const div = document.createElement("div");
-    div.className = `cli-line ${cls}`.trim();
-    div.textContent = text;
-    cliHistory.appendChild(div);
-    cliHistory.scrollTop = cliHistory.scrollHeight;
-  }
-
-  const commands = {
-    help: () => [
-      "Available commands:",
-      "  whoami          Show bio & status",
-      "  ls projects     List featured projects",
-      "  neofetch        System & stack summary",
-      "  theme <mode>    Switch theme (phosphor | amber)",
-      "  crt <on|off>    Toggle CRT scanlines",
-      "  contact         Jump to contact section",
-      "  clear           Clear terminal output"
-    ].join("\n"),
-    whoami: () => `${cfg.name} — ${cfg.role}\nLocation: ${cfg.location}\nStatus: ${cfg.availability}`,
-    "ls projects": () => cfg.projects.map((p) => `[${p.id}] ${p.name.padEnd(14)} ${p.stack.join(", ")}`).join("\n"),
-    neofetch: () => [
-      `user:   ${cfg.handle}@portfolio`,
-      `os:     Web / Zero-Build HTML5`,
-      `shell:  vanilla-js`,
-      `theme:  ${htmlEl.getAttribute("data-theme")}`,
-      `stack:  ${cfg.skills.map((s) => s.items.slice(0, 3).join(", ")).join(" | ")}`
-    ].join("\n"),
-    contact: () => {
-      document.getElementById("contact").scrollIntoView({ behavior: "smooth" });
-      return `Email: ${cfg.email} (scrolling to #contact...)`;
-    }
-  };
-
-  cliForm.addEventListener("submit", (e) => {
-    e.preventDefault();
-    const raw = cliInput.value.trim();
-    if (!raw) return;
-
-    appendCli(`guest@portfolio:~$ ${raw}`, "accent");
-    const cmd = raw.toLowerCase();
-
-    if (cmd === "clear") {
-      cliHistory.innerHTML = "";
-    } else if (cmd === "theme amber" || cmd === "theme phosphor") {
-      const mode = cmd.split(" ")[1];
-      setTheme(mode);
-      appendCli(`Theme switched to ${mode}.`);
-    } else if (cmd === "crt on" || cmd === "crt off") {
-      const mode = cmd.split(" ")[1];
-      setCrt(mode);
-      appendCli(`CRT scanlines ${mode}.`);
-    } else if (commands[cmd]) {
-      appendCli(commands[cmd]());
-    } else {
-      appendCli(`bash: ${raw}: command not found. Type "help".`, "muted");
-    }
-
-    cliInput.value = "";
   });
 })();
